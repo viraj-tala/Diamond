@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useSelectPlan } from "@/features/yield/queries";
 
 export function SelectPlanButton({
   planId,
@@ -12,27 +11,23 @@ export function SelectPlanButton({
   roughId: string;
   selected: boolean;
 }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-
-  async function select() {
-    setBusy(true);
-    await fetch(`/api/yield/rough/${roughId}/select`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ planId }),
-    });
-    setBusy(false);
-    router.refresh();
-  }
+  const selectPlan = useSelectPlan(roughId);
 
   if (selected) {
-    return <button disabled className="btn-secondary w-full text-xs">Selected plan</button>;
+    return (
+      <button disabled className="btn-secondary w-full text-xs">
+        Selected plan
+      </button>
+    );
   }
 
   return (
-    <button onClick={select} disabled={busy} className="btn-primary w-full text-xs">
-      {busy ? "..." : "Choose this plan"}
+    <button
+      onClick={() => selectPlan.mutate(planId)}
+      disabled={selectPlan.isPending}
+      className="btn-primary w-full text-xs"
+    >
+      {selectPlan.isPending ? "..." : "Choose this plan"}
     </button>
   );
 }

@@ -7,6 +7,7 @@ import { EventsModule } from "./modules/events/events.module";
 import { TraceabilityModule } from "./modules/traceability/traceability.module";
 import { ManufacturingModule } from "./modules/manufacturing/manufacturing.module";
 import { ScanningModule } from "./modules/scanning/scanning.module";
+import { YieldModule } from "./modules/yield/yield.module";
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { ScanningModule } from "./modules/scanning/scanning.module";
     TraceabilityModule,
     ManufacturingModule,
     ScanningModule,
+    YieldModule,
   ],
 })
 export class AppModule {}

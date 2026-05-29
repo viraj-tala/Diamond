@@ -16,6 +16,8 @@ import {
   Textarea,
 } from "@/components/Form";
 import { ScannableInput } from "@/components/ScannableInput";
+import { useCreateRough } from "@/features/yield/queries";
+import { ApiError } from "@/lib/api-client";
 
 interface Props {
   suggestedCode: string;
@@ -30,8 +32,8 @@ export function RoughForm({ suggestedCode }: Props) {
   const [shape, setShape] = useState("ROUND");
   const [costPerCt, setCostPerCt] = useState("3000");
   const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const createRough = useCreateRough();
 
   const weightNum = parseFloat(weightCt);
   const costNum = parseFloat(costPerCt);
@@ -44,12 +46,9 @@ export function RoughForm({ suggestedCode }: Props) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setBusy(true);
     setErr(null);
-    const res = await fetch("/api/yield/rough", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      const data = await createRough.mutateAsync({
         code: code.trim(),
         weightCt: weightNum,
         color,
@@ -57,17 +56,11 @@ export function RoughForm({ suggestedCode }: Props) {
         shape,
         costPerCt: costNum,
         notes: notes.trim() || undefined,
-      }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setErr(d.error ?? "Could not create rough stone.");
-      setBusy(false);
-      return;
+      });
+      router.push(`/yield/${data.id}`);
+    } catch (error) {
+      setErr(error instanceof ApiError ? error.message : "Could not create rough stone.");
     }
-    const data = await res.json();
-    router.push(`/yield/${data.id}`);
-    router.refresh();
   }
 
   return (
@@ -215,7 +208,7 @@ export function RoughForm({ suggestedCode }: Props) {
 
       <FormFooter
         onCancel={() => router.back()}
-        busy={busy}
+        busy={createRough.isPending}
         canSubmit={canSubmit}
         submitLabel="Generate plans"
         busyLabel="Generating..."
