@@ -10,6 +10,7 @@ export * from "./schemas/pricing";
 export * from "./schemas/quality";
 export * from "./schemas/inventory";
 export * from "./schemas/jobwork";
+export * from "./schemas/devices";
 
 export * from "./dto/auth";
 export * from "./dto/manufacturing";
@@ -20,3 +21,4 @@ export * from "./dto/pricing";
 export * from "./dto/quality";
 export * from "./dto/inventory";
 export * from "./dto/jobwork";
+export * from "./dto/devices";
