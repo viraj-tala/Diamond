@@ -7,6 +7,8 @@ import { signIn } from "next-auth/react";
 import { Gem } from "lucide-react";
 import { ROLES } from "@/lib/constants";
 import { PasswordInput, Select, TextInput } from "@/components/Form";
+import { api, ApiError } from "@/lib/api-client";
+import type { RegisterInput } from "@diamond/shared";
 
 const SELECTABLE_ROLES = ROLES.filter((r) => r !== "ADMIN");
 
@@ -23,14 +25,10 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const res = await fetch("/api/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, role }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "Registration failed");
+    try {
+      await api.post("/auth/register", { name, email, password, role } as RegisterInput);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Registration failed");
       setLoading(false);
       return;
     }

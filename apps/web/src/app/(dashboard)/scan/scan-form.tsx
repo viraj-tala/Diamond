@@ -1,31 +1,22 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ScannableInput } from "@/components/ScannableInput";
 import { NumberInput, Select, Textarea } from "@/components/Form";
+import type { ScanResponse } from "@diamond/shared";
+import { api, ApiError } from "@/lib/api-client";
 
 interface Props {
   workers: { id: string; name: string }[];
 }
 
-interface ScanResult {
-  stoneId: string;
-  qrCode: string;
-  from: string;
-  to: string;
-  weightAfter: number;
-  lossCt: number;
-}
-
 export function ScanForm({ workers }: Props) {
-  const router = useRouter();
   const [code, setCode] = useState("");
   const [weightAfter, setWeightAfter] = useState("");
   const [workerId, setWorkerId] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(null);
+  const [result, setResult] = useState<ScanResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
@@ -33,27 +24,22 @@ export function ScanForm({ workers }: Props) {
     setBusy(true);
     setErr(null);
     setResult(null);
-    const res = await fetch("/api/scan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      const d = await api.post<ScanResponse>("/scan", {
         code: code.trim(),
         weightAfter: weightAfter ? parseFloat(weightAfter) : undefined,
         workerId: workerId || null,
         notes: notes || undefined,
-      }),
-    });
-    const d = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) {
-      setErr(d.error ?? "Scan failed");
-      return;
+      });
+      setResult(d);
+      setCode("");
+      setWeightAfter("");
+      setNotes("");
+    } catch (error) {
+      setErr(error instanceof ApiError ? error.message : "Scan failed");
+    } finally {
+      setBusy(false);
     }
-    setResult(d as ScanResult);
-    setCode("");
-    setWeightAfter("");
-    setNotes("");
-    router.refresh();
   }
 
   return (
@@ -105,7 +91,7 @@ export function ScanForm({ workers }: Props) {
           <div className="font-medium">
             {result.qrCode}: {result.from} → {result.to}
           </div>
-          {result.lossCt > 0 && (
+          {result.lossCt != null && result.lossCt > 0 && (
             <div className="text-xs mt-0.5">
               Recorded loss: {result.lossCt.toFixed(3)} ct
             </div>

@@ -12,24 +12,10 @@ import {
 } from "lucide-react";
 import { StatCard } from "@/components/StatCard";
 import { formatCurrency, formatNumber } from "@/lib/utils";
-import type { LiveEvent } from "@/lib/event-types";
+import { API_BASE_URL } from "@/lib/api-client";
+import type { DashboardStats, LiveEvent } from "@diamond/shared";
 
-export interface InitialStats {
-  rough: number;
-  totalStones: number;
-  active: number;
-  inventory: {
-    count: number;
-    totalPrice: number;
-    caratWeight: number;
-  };
-  workers: number;
-  qc: {
-    pass: number;
-    rework: number;
-    reject: number;
-  };
-}
+export type InitialStats = DashboardStats;
 
 type CardKey =
   | "active"
@@ -64,7 +50,7 @@ export function LiveStats({ initial }: { initial: InitialStats }) {
   }
 
   useEffect(() => {
-    const src = new EventSource("/api/events");
+    const src = new EventSource(`${API_BASE_URL}/events`);
     src.onmessage = (e) => {
       let data: LiveEvent | { type: "connected" };
       try {

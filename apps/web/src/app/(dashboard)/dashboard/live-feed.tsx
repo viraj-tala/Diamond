@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { StageBadge, Badge } from "@/components/Badge";
 import { formatCurrency } from "@/lib/utils";
+import { API_BASE_URL } from "@/lib/api-client";
 import type { LiveEvent } from "@/lib/event-types";
 
 const MAX_BUFFER = 30;
@@ -29,7 +30,7 @@ export function LiveActivityFeed({ initialEvents = [] }: Props) {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    const src = new EventSource("/api/events");
+    const src = new EventSource(`${API_BASE_URL}/events`);
     src.onopen = () => setConnected(true);
     src.onerror = () => setConnected(false);
     src.onmessage = (e) => {

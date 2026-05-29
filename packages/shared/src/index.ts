@@ -22,3 +22,5 @@ export * from "./dto/quality";
 export * from "./dto/inventory";
 export * from "./dto/jobwork";
 export * from "./dto/devices";
+export * from "./dto/traceability";
+export * from "./dto/dashboard";
