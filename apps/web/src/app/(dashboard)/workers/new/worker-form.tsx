@@ -15,6 +15,8 @@ import {
   TextInput,
 } from "@/components/Form";
 import { ScannableInput } from "@/components/ScannableInput";
+import { useCreateWorker } from "@/features/workers/queries";
+import { ApiError } from "@/lib/api-client";
 
 const DEPARTMENTS = ["SAWING", "BRUTING", "POLISHING", "QC"];
 
@@ -31,8 +33,8 @@ export function WorkerForm({ suggestedCode, workerCount }: Props) {
   const [employeeCode, setEmployeeCode] = useState(suggestedCode);
   const [department, setDepartment] = useState("POLISHING");
   const [hourlyRate, setHourlyRate] = useState("0");
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const createWorker = useCreateWorker();
 
   const passwordStrength =
     password.length === 0
@@ -54,28 +56,20 @@ export function WorkerForm({ suggestedCode, workerCount }: Props) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setBusy(true);
     setErr(null);
-    const res = await fetch("/api/workers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      await createWorker.mutateAsync({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         password,
         employeeCode: employeeCode.trim(),
         department,
         hourlyRate: parseFloat(hourlyRate || "0"),
-      }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setErr(d.error ?? "Could not create worker.");
-      setBusy(false);
-      return;
+      });
+      router.push("/workers");
+    } catch (error) {
+      setErr(error instanceof ApiError ? error.message : "Could not create worker.");
     }
-    router.push("/workers");
-    router.refresh();
   }
 
   return (
@@ -236,7 +230,7 @@ export function WorkerForm({ suggestedCode, workerCount }: Props) {
 
       <FormFooter
         onCancel={() => router.back()}
-        busy={busy}
+        busy={createWorker.isPending}
         canSubmit={canSubmit}
         submitLabel="Create worker"
         busyLabel="Creating..."

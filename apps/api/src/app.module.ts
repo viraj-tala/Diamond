@@ -8,6 +8,7 @@ import { TraceabilityModule } from "./modules/traceability/traceability.module";
 import { ManufacturingModule } from "./modules/manufacturing/manufacturing.module";
 import { ScanningModule } from "./modules/scanning/scanning.module";
 import { YieldModule } from "./modules/yield/yield.module";
+import { WorkersModule } from "./modules/workers/workers.module";
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { YieldModule } from "./modules/yield/yield.module";
     ManufacturingModule,
     ScanningModule,
     YieldModule,
+    WorkersModule,
   ],
 })
 export class AppModule {}

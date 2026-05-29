@@ -1,37 +1,29 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { NumberInput, TextInput } from "@/components/Form";
+import { useAddIncentive, useAddWorkerLog } from "@/features/workers/queries";
 
 export function AddLogForm({ workerId }: { workerId: string }) {
-  const router = useRouter();
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [pieces, setPieces] = useState("");
   const [recovery, setRecovery] = useState("");
   const [errors, setErrors] = useState("0");
   const [hours, setHours] = useState("8");
-  const [busy, setBusy] = useState(false);
+  const addLog = useAddWorkerLog(workerId);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
-    await fetch(`/api/workers/${workerId}/log`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        date,
-        piecesCompleted: parseInt(pieces, 10),
-        recoveryPct: parseFloat(recovery),
-        errors: parseInt(errors, 10),
-        machineHours: parseFloat(hours),
-      }),
+    await addLog.mutateAsync({
+      date,
+      piecesCompleted: parseInt(pieces, 10),
+      recoveryPct: parseFloat(recovery),
+      errors: parseInt(errors, 10),
+      machineHours: parseFloat(hours),
     });
-    setBusy(false);
     setPieces("");
     setRecovery("");
     setErrors("0");
-    router.refresh();
   }
 
   return (
@@ -57,35 +49,27 @@ export function AddLogForm({ workerId }: { workerId: string }) {
         placeholder="Hours"
         suffix="h"
       />
-      <button className="btn-primary w-full text-xs" disabled={busy}>
-        {busy ? "Saving..." : "Save log"}
+      <button className="btn-primary w-full text-xs" disabled={addLog.isPending}>
+        {addLog.isPending ? "Saving..." : "Save log"}
       </button>
     </form>
   );
 }
 
 export function AddIncentiveForm({ workerId }: { workerId: string }) {
-  const router = useRouter();
   const now = new Date();
   const [monthYear, setMonthYear] = useState(
     `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
   );
   const [amount, setAmount] = useState("");
   const [basis, setBasis] = useState("");
-  const [busy, setBusy] = useState(false);
+  const addIncentive = useAddIncentive(workerId);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
-    await fetch(`/api/workers/${workerId}/incentive`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ monthYear, amount: parseFloat(amount), basis }),
-    });
-    setBusy(false);
+    await addIncentive.mutateAsync({ monthYear, amount: parseFloat(amount), basis });
     setAmount("");
     setBasis("");
-    router.refresh();
   }
 
   return (
@@ -114,8 +98,8 @@ export function AddIncentiveForm({ workerId }: { workerId: string }) {
         required
         monospace={false}
       />
-      <button className="btn-primary w-full text-xs" disabled={busy}>
-        {busy ? "Saving..." : "Add incentive"}
+      <button className="btn-primary w-full text-xs" disabled={addIncentive.isPending}>
+        {addIncentive.isPending ? "Saving..." : "Add incentive"}
       </button>
     </form>
   );
