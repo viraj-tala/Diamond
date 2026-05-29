@@ -12,6 +12,7 @@ import { WorkersModule } from "./modules/workers/workers.module";
 import { PricingModule } from "./modules/pricing/pricing.module";
 import { QualityModule } from "./modules/quality/quality.module";
 import { InventoryModule } from "./modules/inventory/inventory.module";
+import { JobWorkModule } from "./modules/jobwork/jobwork.module";
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { InventoryModule } from "./modules/inventory/inventory.module";
     PricingModule,
     QualityModule,
     InventoryModule,
+    JobWorkModule,
   ],
 })
 export class AppModule {}

@@ -18,33 +18,31 @@ import {
   TextInput,
 } from "@/components/Form";
 import { ScannableInput } from "@/components/ScannableInput";
-
-interface Vendor {
-  id: string;
-  name: string;
-}
-interface StoneRow {
-  id: string;
-  qrCode: string;
-  currentStage: string;
-  currentWeightCt: number;
-}
+import type { JobType } from "@diamond/shared";
+import {
+  useCreateJobOrder,
+  useJobCandidates,
+  useVendors,
+} from "@/features/jobwork/queries";
+import { ApiError } from "@/lib/api-client";
 
 interface Props {
-  vendors: Vendor[];
-  stones: StoneRow[];
   suggestedOrderCode: string;
 }
 
-export function JobOrderForm({ vendors, stones, suggestedOrderCode }: Props) {
+export function JobOrderForm({ suggestedOrderCode }: Props) {
   const router = useRouter();
+  const { data: vendorsData } = useVendors();
+  const { data: candidatesData } = useJobCandidates();
+  const vendors = vendorsData?.items ?? [];
+  const stones = candidatesData?.items ?? [];
+  const createOrder = useCreateJobOrder();
   const [orderCode, setOrderCode] = useState(suggestedOrderCode);
   const [vendorId, setVendorId] = useState("");
   const [jobType, setJobType] = useState<string>("POLISHING");
   const [ratePerCt, setRatePerCt] = useState("");
   const [pickedIds, setPickedIds] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState("");
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -74,27 +72,19 @@ export function JobOrderForm({ vendors, stones, suggestedOrderCode }: Props) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setBusy(true);
     setErr(null);
-    const res = await fetch("/api/jobwork", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      await createOrder.mutateAsync({
         orderCode: orderCode.trim(),
         vendorId,
-        jobType,
+        jobType: jobType as JobType,
         ratePerCt: rateNum,
         stoneIds: Array.from(pickedIds),
-      }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setErr(d.error ?? "Could not create order.");
-      setBusy(false);
-      return;
+      });
+      router.push("/jobwork");
+    } catch (error) {
+      setErr(error instanceof ApiError ? error.message : "Could not create order.");
     }
-    router.push("/jobwork");
-    router.refresh();
   }
 
   return (
@@ -252,7 +242,7 @@ export function JobOrderForm({ vendors, stones, suggestedOrderCode }: Props) {
 
       <FormFooter
         onCancel={() => router.back()}
-        busy={busy}
+        busy={createOrder.isPending}
         canSubmit={canSubmit}
         submitLabel="Send to vendor"
         busyLabel="Sending..."
