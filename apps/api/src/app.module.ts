@@ -1,0 +1,27 @@
+import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { validateEnv } from "./config/env.validation";
+import { DatabaseModule } from "./database/database.module";
+import { AuthModule } from "./modules/auth/auth.module";
+import { EventsModule } from "./modules/events/events.module";
+import { TraceabilityModule } from "./modules/traceability/traceability.module";
+import { ManufacturingModule } from "./modules/manufacturing/manufacturing.module";
+import { ScanningModule } from "./modules/scanning/scanning.module";
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: validateEnv,
+      // apps/api/.env first, then the monorepo root .env as fallback.
+      envFilePath: [".env", "../../.env"],
+    }),
+    DatabaseModule,
+    EventsModule,
+    AuthModule,
+    TraceabilityModule,
+    ManufacturingModule,
+    ScanningModule,
+  ],
+})
+export class AppModule {}

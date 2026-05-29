@@ -1,10 +1,16 @@
 node_modules
 .next
 out
+dist
+.turbo
 .env.local
 .env.production
+# Per-app env files contain real secrets (DB creds, JWT). Keep them out of git.
+apps/*/.env
+packages/*/.env
 *.log
 .DS_Store
 
 # TypeScript incremental build cache — regenerated on every build
 tsconfig.tsbuildinfo
+*.tsbuildinfo
