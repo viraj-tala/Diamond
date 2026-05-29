@@ -14,6 +14,9 @@ import {
   NumberInput,
   Select,
 } from "@/components/Form";
+import { useAddPricePoint } from "@/features/pricing/queries";
+import { ApiError } from "@/lib/api-client";
+import type { PriceSource } from "@diamond/shared";
 
 const SOURCES = ["RAPAPORT", "IDEX", "MANUAL"];
 
@@ -39,8 +42,8 @@ export default function AddPricePage() {
   const [clarity, setClarity] = useState("VS1");
   const [source, setSource] = useState("RAPAPORT");
   const [pricePerCt, setPricePerCt] = useState("");
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const addPricePoint = useAddPricePoint();
 
   const priceNum = parseFloat(pricePerCt);
   const priceValid = Number.isFinite(priceNum) && priceNum >= 0;
@@ -49,28 +52,20 @@ export default function AddPricePage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setBusy(true);
     setErr(null);
-    const res = await fetch("/api/pricing", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      await addPricePoint.mutateAsync({
         shape,
         caratBucket,
         color,
         clarity,
-        source,
+        source: source as PriceSource,
         pricePerCt: priceNum,
-      }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setErr(d.error ?? "Could not save price point.");
-      setBusy(false);
-      return;
+      });
+      router.push("/pricing");
+    } catch (error) {
+      setErr(error instanceof ApiError ? error.message : "Could not save price point.");
     }
-    router.push("/pricing");
-    router.refresh();
   }
 
   return (
@@ -189,7 +184,7 @@ export default function AddPricePage() {
 
         <FormFooter
           onCancel={() => router.back()}
-          busy={busy}
+          busy={addPricePoint.isPending}
           canSubmit={canSubmit}
           submitLabel="Save price point"
           busyLabel="Saving..."

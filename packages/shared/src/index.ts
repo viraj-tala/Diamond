@@ -6,9 +6,11 @@ export * from "./schemas/manufacturing";
 export * from "./schemas/scan";
 export * from "./schemas/yield";
 export * from "./schemas/workers";
+export * from "./schemas/pricing";
 
 export * from "./dto/auth";
 export * from "./dto/manufacturing";
 export * from "./dto/scan";
 export * from "./dto/yield";
 export * from "./dto/workers";
+export * from "./dto/pricing";
