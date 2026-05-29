@@ -8,6 +8,7 @@ export * from "./schemas/yield";
 export * from "./schemas/workers";
 export * from "./schemas/pricing";
 export * from "./schemas/quality";
+export * from "./schemas/inventory";
 
 export * from "./dto/auth";
 export * from "./dto/manufacturing";
@@ -16,3 +17,4 @@ export * from "./dto/yield";
 export * from "./dto/workers";
 export * from "./dto/pricing";
 export * from "./dto/quality";
+export * from "./dto/inventory";

@@ -53,4 +53,5 @@ export const api = {
       method: "POST",
       body: body !== undefined ? JSON.stringify(body) : undefined,
     }),
+  del: <T>(path: string) => apiFetch<T>(path, { method: "DELETE" }),
 };

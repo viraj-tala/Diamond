@@ -23,20 +23,18 @@ import {
   TextInput,
 } from "@/components/Form";
 import { ScannableInput } from "@/components/ScannableInput";
-
-interface EligibleStone {
-  id: string;
-  qrCode: string;
-  currentWeightCt: number;
-}
+import { useCreateInventory, useInventoryCandidates } from "@/features/inventory/queries";
+import { ApiError } from "@/lib/api-client";
 
 interface Props {
   suggestedSku: string;
-  eligibleStones: EligibleStone[];
 }
 
-export function InventoryForm({ suggestedSku, eligibleStones }: Props) {
+export function InventoryForm({ suggestedSku }: Props) {
   const router = useRouter();
+  const { data: candidatesData } = useInventoryCandidates();
+  const eligibleStones = candidatesData?.items ?? [];
+  const createInventory = useCreateInventory();
   const [sku, setSku] = useState(suggestedSku);
   const [stoneId, setStoneId] = useState("");
   const [shape, setShape] = useState("ROUND");
@@ -49,7 +47,6 @@ export function InventoryForm({ suggestedSku, eligibleStones }: Props) {
   const [imageUrl, setImageUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [location, setLocation] = useState("");
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const linkedStone = useMemo(
@@ -76,12 +73,9 @@ export function InventoryForm({ suggestedSku, eligibleStones }: Props) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setBusy(true);
     setErr(null);
-    const res = await fetch("/api/inventory", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      await createInventory.mutateAsync({
         sku: sku.trim(),
         stoneId: stoneId || undefined,
         shape,
@@ -94,16 +88,11 @@ export function InventoryForm({ suggestedSku, eligibleStones }: Props) {
         imageUrl: imageUrl.trim() || undefined,
         videoUrl: videoUrl.trim() || undefined,
         location: location.trim() || undefined,
-      }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setErr(d.error ?? "Could not create item.");
-      setBusy(false);
-      return;
+      });
+      router.push("/inventory");
+    } catch (error) {
+      setErr(error instanceof ApiError ? error.message : "Could not create item.");
     }
-    router.push("/inventory");
-    router.refresh();
   }
 
   return (
@@ -339,7 +328,7 @@ export function InventoryForm({ suggestedSku, eligibleStones }: Props) {
 
       <FormFooter
         onCancel={() => router.back()}
-        busy={busy}
+        busy={createInventory.isPending}
         canSubmit={canSubmit}
         submitLabel="Create item"
         busyLabel="Saving..."
