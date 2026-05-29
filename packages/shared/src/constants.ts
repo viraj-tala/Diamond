@@ -42,9 +42,13 @@ export const CLARITIES = ["FL", "IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2"
 export const CERT_BODIES = ["GIA", "IGI", "HRD", "GCAL", "AGS"] as const;
 
 export const QC_RESULTS = ["PASS", "REWORK", "REJECT"] as const;
+export type QcResult = (typeof QC_RESULTS)[number];
 
 export const JOB_TYPES = ["SAWING", "BRUTING", "POLISHING", "QC"] as const;
+export type JobType = (typeof JOB_TYPES)[number];
 
 export const JOB_STATUSES = ["SENT", "IN_PROGRESS", "RETURNED", "CLOSED"] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export const INVENTORY_STATUSES = ["IN_STOCK", "RESERVED", "SOLD", "LISTED"] as const;
+export type InventoryStatus = (typeof INVENTORY_STATUSES)[number];

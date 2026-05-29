@@ -15,25 +15,19 @@ import {
   TextInput,
   Textarea,
 } from "@/components/Form";
+import { useCreateInspection, useQcCandidates } from "@/features/quality/queries";
+import { ApiError } from "@/lib/api-client";
 
-interface StoneCandidate {
-  id: string;
-  qrCode: string;
-  currentStage: string;
-  currentWeightCt: number;
-}
-
-interface Props {
-  stones: StoneCandidate[];
-}
-
-export function QualityForm({ stones }: Props) {
+export function QualityForm() {
   const router = useRouter();
   const [stoneId, setStoneId] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  const { data } = useQcCandidates();
+  const stones = data?.items ?? [];
+  const createInspection = useCreateInspection();
 
   const selected = stones.find((s) => s.id === stoneId);
   const canSubmit = stoneId.length > 0;
@@ -41,25 +35,17 @@ export function QualityForm({ stones }: Props) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setBusy(true);
     setErr(null);
-    const res = await fetch("/api/quality", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      await createInspection.mutateAsync({
         stoneId,
         imageUrl: imageUrl.trim() || undefined,
         notes: notes.trim() || undefined,
-      }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setErr(d.error ?? "Inspection failed.");
-      setBusy(false);
-      return;
+      });
+      router.push("/quality");
+    } catch (error) {
+      setErr(error instanceof ApiError ? error.message : "Inspection failed.");
     }
-    router.push("/quality");
-    router.refresh();
   }
 
   return (
@@ -106,12 +92,7 @@ export function QualityForm({ stones }: Props) {
           }
           hint="A high-resolution macro of the stone, hosted somewhere public. In production this will become a direct upload + CV pipeline (YOLO / SAM). For now, the URL is used deterministically as a seed for the demo detector."
         >
-          <TextInput
-            type="url"
-            value={imageUrl}
-            onChange={setImageUrl}
-            placeholder="https://..."
-          />
+          <TextInput type="url" value={imageUrl} onChange={setImageUrl} placeholder="https://..." />
           {imageUrl.trim().startsWith("http") && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -151,16 +132,16 @@ export function QualityForm({ stones }: Props) {
             certification.
           </li>
           <li>
-            <span className="font-semibold">REWORK</span> (55–79) — defects are correctable;
-            send back for re-polish.
+            <span className="font-semibold">REWORK</span> (55–79) — defects are correctable; send
+            back for re-polish.
           </li>
           <li>
-            <span className="font-semibold">REJECT</span> (&lt; 55) — defects unrecoverable;
-            stone is held out.
+            <span className="font-semibold">REJECT</span> (&lt; 55) — defects unrecoverable; stone
+            is held out.
           </li>
           <li>
-            A <span className="font-semibold">QC_INSPECTED</span> event is appended to the
-            stone&apos;s tamper-evident audit chain in either case.
+            A <span className="font-semibold">QC_INSPECTED</span> event is appended to the stone&apos;s
+            tamper-evident audit chain in either case.
           </li>
         </ul>
       </InfoCallout>
@@ -169,7 +150,7 @@ export function QualityForm({ stones }: Props) {
 
       <FormFooter
         onCancel={() => router.back()}
-        busy={busy}
+        busy={createInspection.isPending}
         canSubmit={canSubmit}
         submitLabel="Run inspection"
         busyLabel="Inspecting..."
