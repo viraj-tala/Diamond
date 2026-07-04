@@ -35,4 +35,8 @@ export interface InspectionResult {
   recommendation: QcResult;
   regressedFrom: string | null;
   reworkCount: number;
+  /** Human-readable one-liner explaining the verdict. */
+  reasoning: string;
+  /** Which backend produced the analysis. */
+  source: "claude" | "gemini" | "stub";
 }

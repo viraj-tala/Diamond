@@ -7,6 +7,13 @@ export const envSchema = z.object({
   JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),
   JWT_EXPIRES_IN: z.string().default("7d"),
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
+  // Vision providers for Quality QC. Priority order at runtime:
+  //   ANTHROPIC_API_KEY → GEMINI_API_KEY → deterministic stub.
+  // Leave all unset in dev to keep tests reproducible.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_MODEL: z.string().default("claude-sonnet-4-6"),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default("gemini-2.0-flash"),
 });
 
 export type Env = z.infer<typeof envSchema>;
