@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { and, count, desc, eq, isNull, ne } from "drizzle-orm";
 import { qualityChecks, stageEvents, stones, type Database } from "@diamond/db";
@@ -14,7 +15,7 @@ import {
 import { DRIZZLE } from "../../database/database.constants";
 import { TraceService } from "../traceability/trace.service";
 import { EventsService } from "../events/events.service";
-import { detectDefects } from "./defect-detector";
+import { VisionService } from "./vision.service";
 
 function parseDefects(raw: string | null): string[] {
   try {
@@ -30,6 +31,7 @@ export class QualityService {
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly trace: TraceService,
     private readonly events: EventsService,
+    private readonly vision: VisionService,
   ) {}
 
   async list(): Promise<QualityListResponse> {
@@ -96,8 +98,28 @@ export class QualityService {
       .limit(1);
     if (!stone) throw new NotFoundException("Stone not found");
 
-    const seed = dto.imageUrl ?? `${dto.stoneId}-${Date.now()}`;
-    const result = detectDefects(seed);
+    const context = [
+      `Stone stage: ${stone.currentStage}`,
+      `Current weight: ${stone.currentWeightCt.toFixed(2)} ct`,
+      dto.sessionLabel ? `Session: ${dto.sessionLabel}` : null,
+      dto.notes ? `Inspector notes: ${dto.notes}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    // Seed for the stub-fallback path. Derived from the image content so the
+    // same photo always produces the same stub verdict — no more "why did
+    // scoring change on rescan" surprises when the real provider is down.
+    const seed = dto.imageBase64
+      ? crypto.createHash("sha256").update(dto.imageBase64).digest("hex")
+      : dto.imageUrl ?? dto.stoneId;
+
+    const result = await this.vision.analyze({
+      imageBase64: dto.imageBase64,
+      imageUrl: dto.imageUrl,
+      context,
+      seed,
+    });
 
     const [qc] = await this.db
       .insert(qualityChecks)
@@ -192,6 +214,16 @@ export class QualityService {
       }
     }
 
-    return { id: qc.id, ...result, regressedFrom, reworkCount: newReworkCount };
+    return {
+      id: qc.id,
+      defects: result.defects,
+      defectCount: result.defectCount,
+      overallScore: result.overallScore,
+      recommendation: result.recommendation,
+      reasoning: result.reasoning,
+      source: result.source,
+      regressedFrom,
+      reworkCount: newReworkCount,
+    };
   }
 }

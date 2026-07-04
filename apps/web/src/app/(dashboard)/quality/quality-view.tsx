@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, ScanSearch } from "lucide-react";
+import { Camera, Plus, ScanSearch } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/Badge";
 import { EmptyState } from "@/components/EmptyState";
@@ -19,10 +19,16 @@ export function QualityView() {
         title="Quality QC"
         description="AI-assisted defect detection and inspection logs."
         action={
-          <Link href="/quality/new" className="btn-primary gap-2">
-            <Plus className="w-4 h-4" />
-            New inspection
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/quality/new" className="btn-secondary gap-2">
+              <Plus className="w-4 h-4" />
+              New inspection
+            </Link>
+            <Link href="/quality/scan" className="btn-prism gap-2">
+              <Camera className="w-4 h-4" />
+              Scan stones
+            </Link>
+          </div>
         }
       />
 
